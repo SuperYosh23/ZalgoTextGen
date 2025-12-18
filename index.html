@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zalgo Text Generator</title>
+    <style>
+        :root {
+            --bg-color: #050505;
+            --text-color: #00ff41; 
+            --accent-color: #ff003c; 
+            --box-bg: #111;
+            --border: 1px solid #333;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Courier New', Courier, monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 {
+            text-shadow: 2px 2px var(--accent-color);
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+            letter-spacing: -2px;
+            text-align: center;
+        }
+
+        .container {
+            background-color: var(--box-bg);
+            padding: 30px;
+            border-radius: 8px;
+            border: var(--border);
+            width: 100%;
+            max-width: 600px;
+            box-shadow: 0 0 20px rgba(255, 0, 60, 0.1); /* Red glow now */
+        }
+
+        label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        textarea {
+            width: 100%;
+            height: 80px;
+            background-color: #000;
+            color: #fff;
+            border: 1px solid #444;
+            padding: 10px;
+            font-size: 16px;
+            box-sizing: border-box;
+            resize: vertical;
+            margin-bottom: 20px;
+            border-radius: 4px;
+        }
+
+        .controls {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #1a1a1a;
+            border-radius: 4px;
+            border: 1px solid #333;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            cursor: pointer;
+            margin-top: 5px;
+            accent-color: var(--accent-color);
+        }
+
+        .checkbox-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .checkbox-group label {
+            display: flex;
+            align-items: center;
+            font-weight: normal;
+            cursor: pointer;
+            user-select: none;
+        }
+        
+        .checkbox-group input {
+            margin-right: 8px;
+            accent-color: var(--accent-color);
+        }
+
+        .output-area {
+            position: relative;
+            margin-bottom: 15px;
+        }
+
+        #output {
+            height: 250px; /* Taller output box to see the vertical reach */
+            color: #ff003c; 
+            font-family: Arial, Helvetica, sans-serif;
+            overflow-y: scroll; /* Vital for vertical zalgo */
+            word-wrap: break-word;
+            border-color: var(--accent-color);
+        }
+
+        button {
+            background-color: var(--accent-color); /* Red button */
+            color: #fff;
+            border: none;
+            padding: 12px 20px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            border-radius: 4px;
+            transition: background 0.2s, transform 0.1s;
+        }
+
+        button:hover {
+            background-color: #ff4d73;
+        }
+
+        button:active {
+            transform: translateY(2px);
+        }
+
+        .footer {
+            margin-top: 20px;
+            font-size: 0.8rem;
+            color: #555;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Zalgo Text Genarator</h1>
+
+    <div class="container">
+        <label for="input">Enter Normal Text:</label>
+        <textarea id="input" placeholder="Type here...">Wow, this glitchy text is really annoying. I wish people would stop using it.</textarea>
+
+        <div class="controls">
+            <label for="intensity">Craziness: <span id="intensity-val" style="color:var(--accent-color)">10</span></label>
+            <input type="range" id="intensity" min="1" max="100" value="10">
+            
+            <div class="checkbox-group">
+                <label>
+                    <input type="checkbox" id="check-up" checked> Up
+                </label>
+                <label>
+                    <input type="checkbox" id="check-mid" checked> Mid
+                </label>
+                <label>
+                    <input type="checkbox" id="check-down" checked> Down
+                </label>
+            </div>
+        </div>
+
+        <label for="output">Result:</label>
+        <div class="output-area">
+            <textarea id="output" readonly></textarea>
+        </div>
+
+        <button id="copy-btn">Copy to Clipboard</button>
+    </div>
+
+    <div class="footer">
+        Vertical scaling set to 250% relative to slider value.
+    </div>
+
+    <script>
+        // Data sets for the combining marks
+        const zalgoUp = [
+            '\u030d', '\u030e', '\u0304', '\u0305', '\u033f', '\u0311', '\u0306', '\u0310', 
+            '\u0352', '\u0357', '\u0351', '\u0307', '\u0308', '\u030a', '\u0342', '\u0343', 
+            '\u0344', '\u034a', '\u034b', '\u034c', '\u0303', '\u0302', '\u030c', '\u0350', 
+            '\u0300', '\u0301', '\u030b', '\u030f', '\u0312', '\u0313', '\u0314', '\u033d', 
+            '\u0309', '\u0363', '\u0364', '\u0365', '\u0366', '\u0367', '\u0368', '\u0369', 
+            '\u036a', '\u036b', '\u036c', '\u036d', '\u036e', '\u036f', '\u033e', '\u035b', 
+            '\u0346', '\u031a'
+        ];
+
+        const zalgoDown = [
+            '\u0316', '\u0317', '\u0318', '\u0319', '\u031c', '\u031d', '\u031e', '\u031f', 
+            '\u0320', '\u0324', '\u0325', '\u0326', '\u0329', '\u032a', '\u032b', '\u032c', 
+            '\u032d', '\u032e', '\u032f', '\u0330', '\u0331', '\u0332', '\u0333', '\u0339', 
+            '\u033a', '\u033b', '\u033c', '\u0345', '\u0347', '\u0348', '\u0349', '\u034d', 
+            '\u034e', '\u0353', '\u0354', '\u0355', '\u0356', '\u0359', '\u035a', '\u0323'
+        ];
+
+        const zalgoMid = [
+            '\u0315', '\u031b', '\u0340', '\u0341', '\u0358', '\u0321', '\u0322', '\u0327', 
+            '\u0328', '\u0334', '\u0335', '\u0336', '\u034f', '\u035c', '\u035d', '\u035e', 
+            '\u035f', '\u0360', '\u0362', '\u0338', '\u0337', '\u0361', '\u0489'
+        ];
+
+        // DOM Elements
+        const inputEl = document.getElementById('input');
+        const outputEl = document.getElementById('output');
+        const intensityEl = document.getElementById('intensity');
+        const intensityValDisplay = document.getElementById('intensity-val');
+        const checkUp = document.getElementById('check-up');
+        const checkMid = document.getElementById('check-mid');
+        const checkDown = document.getElementById('check-down');
+        const copyBtn = document.getElementById('copy-btn');
+
+        function getRandomChar(arr) {
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
+
+        function isZalgoable(char) {
+            return !/[\n\r]/.test(char); 
+        }
+
+        function generateZalgo(text) {
+            let result = '';
+            const intensity = parseInt(intensityEl.value);
+            
+            for (let i = 0; i < text.length; i++) {
+                const char = text[i];
+                result += char;
+
+                if (!isZalgoable(char)) continue;
+
+                // --- CHANGED LOGIC HERE FOR VERTICAL LENGTH ---
+
+                // Add Up Marks (Multiplied by 2.5 for extra height)
+                if (checkUp.checked) {
+                    const maxUp = Math.ceil(intensity * 2.5);
+                    const numUp = Math.floor(Math.random() * maxUp); 
+                    for (let j = 0; j < numUp; j++) {
+                        result += getRandomChar(zalgoUp);
+                    }
+                }
+
+                // Add Mid Marks (Kept lower to prevent unreadable blocks)
+                if (checkMid.checked) {
+                    const maxMid = Math.ceil(intensity / 2); // Keep mid less chaotic
+                    const numMid = Math.floor(Math.random() * maxMid);
+                    for (let j = 0; j < numMid; j++) {
+                        result += getRandomChar(zalgoMid);
+                    }
+                }
+
+                // Add Down Marks (Multiplied by 2.5 for extra depth)
+                if (checkDown.checked) {
+                    const maxDown = Math.ceil(intensity * 2.5);
+                    const numDown = Math.floor(Math.random() * maxDown);
+                    for (let j = 0; j < numDown; j++) {
+                        result += getRandomChar(zalgoDown);
+                    }
+                }
+            }
+            return result;
+        }
+
+        function update() {
+            intensityValDisplay.textContent = intensityEl.value;
+            outputEl.value = generateZalgo(inputEl.value);
+        }
+
+        inputEl.addEventListener('input', update);
+        intensityEl.addEventListener('input', update);
+        checkUp.addEventListener('change', update);
+        checkMid.addEventListener('change', update);
+        checkDown.addEventListener('change', update);
+
+        copyBtn.addEventListener('click', () => {
+            outputEl.select();
+            outputEl.setSelectionRange(0, 99999); 
+            navigator.clipboard.writeText(outputEl.value).then(() => {
+                const originalText = copyBtn.textContent;
+                copyBtn.textContent = "Copied!";
+                setTimeout(() => copyBtn.textContent = originalText, 1500);
+            });
+        });
+
+        // Initialize on load
+        update();
+
+    </script>
+</body>
+</html>
